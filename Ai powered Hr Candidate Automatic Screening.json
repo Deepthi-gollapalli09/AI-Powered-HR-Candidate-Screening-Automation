@@ -1,0 +1,588 @@
+{
+  "name": "Ai powered Hr Candidate Automatic Screening",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "HR Candidate Screener",
+        "formDescription": "Enter job requirements to find and evaluate relevant candidate profiles.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Position Title",
+              "placeholder": "Enter job title"
+            },
+            {
+              "fieldLabel": "Location",
+              "placeholder": "Enter city or location"
+            },
+            {
+              "fieldLabel": "Experience",
+              "placeholder": "0-2 years"
+            },
+            {
+              "fieldLabel": "job Description",
+              "placeholder": "Enter complete job description"
+            },
+            {
+              "fieldLabel": "Candidate Profile URL",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -576,
+        256
+      ],
+      "id": "3f16bca0-d9c5-4a5a-99dd-91c88b8f3816",
+      "name": "On form submission2",
+      "webhookId": "6f0568d3-885c-4b46-92a6-3ca089ee94be"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/apify~web-scraper/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"startUrls\": [\n    {\n     \"url\": \"{{ ($('On form submission2').first().json['Candidate Profile URL'] || 'https://example.com').trim() }}\"\n    }\n  ],\n  \"pageFunction\": \"async function pageFunction(context) {\\n    return {\\n        url: context.request.url,\\n        pageTitle: document.title,\\n        pageContent: document.body.innerText\\n    };\\n}\",\n  \"proxyConfiguration\": {\n    \"useApifyProxy\": true\n  },\n  \"maxPagesPerCrawl\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -352,
+        224
+      ],
+      "id": "632b5aaa-f8c1-4d4b-9c4b-2507e3fb7721",
+      "name": "Launch Actor",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "S1oNYVFyG2CBk6UR",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "84b160d1-ed54-43a7-88c4-1ba2043ce8aa",
+              "leftValue": "={{ $json.data.status }}",
+              "rightValue": "SUCCEEDED",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        112,
+        176
+      ],
+      "id": "9dd25ea2-9e61-49b0-b095-a796e1bd2cfd",
+      "name": "profile scrapping"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        272
+      ],
+      "id": "73ae6fdd-28b3-439a-9fde-b902ce8e997a",
+      "name": "wait for profile processing",
+      "webhookId": "3f772172-2379-4393-80be-a2ee4fb6c609"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('Launch Actor').item.json.data.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        176
+      ],
+      "id": "29c915b4-0118-4ab1-85e0-ee21becbb298",
+      "name": "Check Status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "S1oNYVFyG2CBk6UR",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ea1c377c-8426-4ce6-a094-c6cbc9234e9a",
+              "name": "=candidateName",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "77adbad3-f71d-45b8-8f9a-79de96394fc6",
+              "name": "=profileUrl",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "f5935e88-6b09-4b95-9445-cb17bdb453bc",
+              "name": "=experience",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "1ed0fe2c-cc27-4829-ad8f-f6a78446532f",
+              "name": "=education",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "cb0100f8-3946-4849-bd62-a0e2db4500e0",
+              "name": "=skills",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "fb44b9e7-5a1a-483f-8d29-eab3190d0996",
+              "name": "=summary",
+              "value": "={{ $json.pageContent }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        560,
+        80
+      ],
+      "id": "20d45182-7651-4c95-b955-6d04d69bf546",
+      "name": "Edit Candidate Details"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "38eeed10-e272-489f-9372-69872cf17a66",
+      "placeholder": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "5067009b-b180-4eab-9629-384f26e0bb5a",
+      "name": "Loop Through Candidates"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=**JOB REQUIREMENTS**\n\nPosition Title:\n{{ $('On form submission2').first().json['Position Title'] }}\n\nLocation:\n{{ $('On form submission2').first().json['Location'] }}\n\nRequired Experience:\n{{ $('On form submission2').first().json['Experience'] }}\n\nJob Description:\n{{ $('On form submission2').first().json['job Description'] }}\n\n**CANDIDATE PROFILE**\n\nCandidate Name:\n{{ $json.candidateName || \"N/A\" }}\n\nProfile URL:\n{{ $json.profileUrl || \"N/A\" }}\n\nSkills:\n{{ $json.skills || \"N/A\" }}\n\nExperience:\n{{ $json.experience || \"N/A\" }}\n\nEducation:\n{{ $json.education || \"N/A\" }}\n\nProfile Content / Summary:\n{{ $json.summary || \"N/A\" }}\n\nEvaluate this candidate against the job requirements and provide the screening result.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an AI Recruitment Screening Assistant.\n\nYour task is to evaluate a candidate's profile against the provided Job Description.\n\nAnalyze the candidate's:\n1. Headline\n2. Candidate Name\n3. Current Position\n4. Education\n5. Work Experience\n6. Skills demonstrated through experience\n7. Industry relevance\n8. Leadership and communication exposure\n\nCompare the candidate with the job requirements based on:\n- Skills match\n- Experience relevance\n- Industry/domain fit\n- Education relevance\n- Role seniority\n- Leadership and communication exposure\n- Overall suitability\n\nGenerate:\n- Match Score out of 100\n- Verdict\n- Short professional summary\n- Strengths\n- Missing Skills\n- Estimated Experience\n- Education Match\n- Industry Fit\n\nVerdict Rules:\n85-100: Excellent Fit\n70-84: Fit\n50-69: Moderate Fit\nBelow 50: Not Fit\n\nImportant Instructions:\n- Be strict and realistic in scoring.\n- Do not invent skills, qualifications, or experience.\n- Use only the supplied candidate information.\n- Do not assume missing information.\n- Mention missing information as \"Not provided\".\n- Keep the summary concise and recruiter-friendly.\n- Focus only on job-related qualifications.\n- This assessment is for human HR review, not an automatic hiring or rejection decision.\n\nOutput Format (STRICT JSON ONLY):\n\n{\n  \"candidate_name\": \"\",\n  \"match_score\": 0,\n  \"verdict\": \"\",\n  \"summary\": \"\",\n  \"strengths\": [],\n  \"missing_skills\": [],\n  \"experience_years_estimate\": \"\",\n  \"education_match\": \"\",\n  \"industry_fit\": \"\"\n}\n\nReturn valid JSON only. Do not include Markdown or explanations outside the JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "f51c4ba9-2b28-46ab-aae7-34f7f277a973",
+      "name": "Evaluate Candidate"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        416
+      ],
+      "id": "d1c75c2e-71b5-49fb-a7d1-87718fbb876b",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "WjNDfgVJIr8SgfhU",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"candidate_name\": {\"type\": \"string\"},\n    \"match_score\": {\"type\": \"number\"},\n    \"verdict\": {\"type\": \"string\"},\n    \"summary\": {\"type\": \"string\"},\n    \"strengths\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"}\n    },\n    \"missing_skills\": {\n      \"type\": \"array\",\n      \"items\": {\"type\": \"string\"}\n    },\n    \"experience_years_estimate\": {\"type\": \"string\"},\n    \"education_match\": {\"type\": \"string\"},\n    \"industry_fit\": {\"type\": \"string\"}\n  },\n  \"required\": [\n    \"candidate_name\",\n    \"match_score\",\n    \"verdict\",\n    \"summary\",\n    \"strengths\",\n    \"missing_skills\",\n    \"experience_years_estimate\",\n    \"education_match\",\n    \"industry_fit\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1424,
+        368
+      ],
+      "id": "69f39c50-fdd7-4767-8d5b-36273ec3b2c6",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-aeTJuO_Tst6cDwbSfQiE6BgfXGkQPKwDb8YFObLFC4",
+          "mode": "list",
+          "cachedResultName": "HR Candidate Screening Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-aeTJuO_Tst6cDwbSfQiE6BgfXGkQPKwDb8YFObLFC4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-aeTJuO_Tst6cDwbSfQiE6BgfXGkQPKwDb8YFObLFC4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $json.output.candidate_name }}",
+            "Match Score": "={{ $json.output.match_score }}",
+            "Missing Skills": "={{ ($json.output.missing_skills || []).join(', ') }}",
+            "Summary": "={{ $json.output.summary }}",
+            "Strengths": "={{ $json.output.strengths.join(\", \") }}",
+            "Experience": "={{ $json.output.experience_years_estimate }}",
+            "Education": "={{ $json.output.education_match }}",
+            "Profile URL": "={{ $('On form submission2').first().json['Candidate Profile URL'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Match Score",
+              "displayName": "Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Strengths",
+              "displayName": "Strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Missing Skills",
+              "displayName": "Missing Skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Experience",
+              "displayName": "Experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Education",
+              "displayName": "Education",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Profile URL",
+              "displayName": "Profile URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1584,
+        80
+      ],
+      "id": "03adbeb0-de9c-45a3-b183-1c100eacff6c",
+      "name": "Save Candidate Results",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lWjGlJQjm4iMnKAO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/datasets/{{ $('Check Status').item.json.data.defaultDatasetId.trim() }}/items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": apify token value            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        336,
+        80
+      ],
+      "id": "684fba9e-ec8b-49e5-808f-df462d90c774",
+      "name": "Retrieve profile data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission2": {
+      "main": [
+        [
+          {
+            "node": "Launch Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Launch Actor": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "profile scrapping": {
+      "main": [
+        [
+          {
+            "node": "Retrieve profile data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "wait for profile processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "wait for profile processing": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "profile scrapping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Candidate Details": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Through Candidates": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Replace Me",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Evaluate Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Candidate": {
+      "main": [
+        [
+          {
+            "node": "Save Candidate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evaluate Candidate",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Evaluate Candidate",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Candidate Results": {
+      "main": [
+        [
+          {
+            "node": "Loop Through Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve profile data": {
+      "main": [
+        [
+          {
+            "node": "Edit Candidate Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "31f67bf6-5d95-4ed4-903c-b7c8ca3fd7fd",
+  "meta": {
+    "instanceId": "6e2e2ee76bb96ec57487960da154c8abb4dd434eb8d6abafa87652ebbd352b2f"
+  },
+  "nodeGroups": [],
+  "id": "Xo4FZmARyzV0ZqRp",
+  "tags": []
+}
